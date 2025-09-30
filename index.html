@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2. Sınıf Hece Bilgisi Testi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f4f8fb;
+        }
+        .quiz-container {
+            max-width: 700px;
+            margin: auto;
+            padding: 1rem;
+        }
+        .info-panel {
+            background-color: white;
+            border-radius: 1rem;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+        .question-box {
+            background-color: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            padding-left: 4rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            position: relative;
+            min-height: 150px;
+        }
+        .question-box::before {
+            content: '';
+            position: absolute;
+            top: 1.5rem;
+            left: 2rem;
+            bottom: 1.5rem;
+            width: 4px;
+            background-color: #f87171;
+            border-radius: 2px;
+        }
+        .option-button {
+            border: 2px solid transparent;
+            transition: all 0.2s ease-in-out;
+            color: #374151;
+        }
+        /* Renkli Seçenekler */
+        .option-button.color-1 { background-color: #fee2e2; border-color: #fca5a5; }
+        .option-button.color-2 { background-color: #dbeafe; border-color: #93c5fd; }
+        .option-button.color-3 { background-color: #dcfce7; border-color: #86efac; }
+        .option-button.color-4 { background-color: #fef3c7; border-color: #fde047; }
+
+        .option-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-color: #6366f1;
+        }
+        .correct-answer {
+            background-color: #22c55e !important;
+            border-color: #166534 !important;
+            color: white !important;
+            transform: scale(1.05);
+        }
+        .wrong-answer {
+            background-color: #ef4444 !important;
+            border-color: #991b1b !important;
+            color: white !important;
+        }
+        .heart-icon { font-size: 1.75rem; }
+        .star-icon { font-size: 3rem; color: #fbbf24; }
+        .star-empty { color: #d1d5db; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <div id="quiz-container" class="quiz-container w-full">
+
+        <!-- Başlangıç Ekranı -->
+        <div id="start-screen" class="text-center p-8 bg-white rounded-2xl shadow-lg">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">2. Sınıf Hece Bilgisi Testi</h1>
+            <p class="text-gray-600 text-lg mb-8">Testte 12 soru var. Her doğru cevap 10 puan. 4 can hakkın bulunuyor. Başarılar!</p>
+            <button id="start-button" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-full text-xl hover:bg-indigo-700 transition-all transform hover:scale-105">
+                Teste Başla
+            </button>
+        </div>
+
+        <!-- Sınav Ekranı (Başlangıçta gizli) -->
+        <div id="quiz-screen" class="hidden">
+            <div class="info-panel mb-6 flex justify-between items-center">
+                <div class="flex items-center gap-2" id="lives-container"></div>
+                <div class="text-lg font-bold text-gray-700">Puan: <span id="score-display">0</span></div>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                <div id="progress-bar" class="bg-indigo-500 h-2.5 rounded-full" style="width: 0%"></div>
+            </div>
+            <div class="question-box mb-6 flex items-center justify-center">
+                <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-center text-gray-800"></h2>
+            </div>
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- Sonuç Ekranı (Başlangıçta gizli) -->
+        <div id="result-screen" class="hidden text-center p-8 bg-white rounded-2xl shadow-lg">
+            <h1 class="text-4xl font-bold text-indigo-600 mb-2">Tebrikler!</h1>
+            <p class="text-gray-600 text-lg mb-6">Testi tamamladın. İşte sonuçların:</p>
+            <div class="flex justify-center mb-6" id="star-container"></div>
+            <div class="text-2xl font-semibold text-gray-700 mb-8">
+                <p>Toplam Puanın: <span id="final-score" class="text-indigo-600 font-bold"></span></p>
+                <p>Doğru Sayısı: <span id="correct-answers" class="text-green-500 font-bold"></span></p>
+            </div>
+            <button id="restart-button" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-full text-xl hover:bg-indigo-700 transition-all transform hover:scale-105">
+                Yeniden Başla
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elementleri
+            const startScreen = document.getElementById('start-screen');
+            const quizScreen = document.getElementById('quiz-screen');
+            const resultScreen = document.getElementById('result-screen');
+            const startButton = document.getElementById('start-button');
+            const restartButton = document.getElementById('restart-button');
+            const livesContainer = document.getElementById('lives-container');
+            const scoreDisplay = document.getElementById('score-display');
+            const progressBar = document.getElementById('progress-bar');
+            const questionText = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+            const finalScoreDisplay = document.getElementById('final-score');
+            const correctAnswersDisplay = document.getElementById('correct-answers');
+            const starContainer = document.getElementById('star-container');
+
+            // Tamamen Yenilenmiş ve Kontrol Edilmiş Soru Listesi
+            const questions = [
+                { question: '"Salıncak" kelimesi kaç heceden oluşur?', options: ['2', '3', '4'], answer: '3' },
+                { question: 'Aşağıdaki kelimelerden hangisi tek hecelidir?', options: ['Elma', 'Kurt', 'Masa'], answer: 'Kurt' },
+                { question: '"Kırmızı" kelimesinin doğru hecelenişi hangisidir?', options: ['Kır-mı-zı', 'Kırm-ı-zı', 'Kır-mız-ı'], answer: 'Kır-mı-zı' },
+                { question: 'Hangisi "sandalye" kelimesiyle aynı hece sayısına sahiptir?', options: ['Araba', 'Ev', 'Bilgisayar'], answer: 'Araba' },
+                { question: '"Atatürk" kelimesi hecelerine nasıl ayrılır?', options: ['A-ta-türk', 'At-a-türk', 'Ata-türk'], answer: 'A-ta-türk' },
+                { question: 'Altı çizili kelime kaç hecedir: "Babam _pazara_ gitti."', options: ['2', '3', '4'], answer: '3' },
+                { question: 'Aşağıdaki kelimelerden hangisi iki hecelidir?', options: ['Tren', 'Kalem', 'Patates'], answer: 'Kalem' },
+                { question: '"Türkiye" kelimesi kaç heceden oluşur?', options: ['2', '3', '4'], answer: '3' },
+                { question: 'Aşağıdaki kelimelerden hangisinin hece sayısı en azdır?', options: ['Cankurtaran', 'Göz', 'Çiçek'], answer: 'Göz' },
+                { question: '"Aferin" kelimesinin doğru hecelenişi hangisidir?', options: ['A-fe-rin', 'Af-er-in', 'A-fer-in'], answer: 'A-fe-rin' },
+                { question: 'Hangisi "karpuz" kelimesiyle aynı hece sayısındadır?', options: ['Domates', 'Elma', 'Portakal'], answer: 'Elma' },
+                { question: '"Cumhuriyet" kelimesi kaç hecelidir?', options: ['2', '3', '4'], answer: '4' }
+            ];
+            
+            let currentQuestionIndex = 0;
+            let lives = 4;
+            let score = 0;
+            let questionsShuffled = [];
+
+            function shuffleArray(array) {
+                return array.sort(() => Math.random() - 0.5);
+            }
+
+            function startGame() {
+                lives = 4;
+                score = 0;
+                currentQuestionIndex = 0;
+                questionsShuffled = shuffleArray([...questions]);
+                
+                startScreen.classList.add('hidden');
+                resultScreen.classList.add('hidden');
+                quizScreen.classList.remove('hidden');
+
+                updateLivesUI();
+                updateScoreUI();
+                displayQuestion();
+            }
+
+            function displayQuestion() {
+                if (currentQuestionIndex >= questionsShuffled.length || lives <= 0) {
+                    showResults();
+                    return;
+                }
+                
+                progressBar.style.width = `${(currentQuestionIndex / questionsShuffled.length) * 100}%`;
+
+                const questionData = questionsShuffled[currentQuestionIndex];
+                questionText.textContent = questionData.question;
+                optionsContainer.innerHTML = '';
+                
+                const colorClasses = shuffleArray(['color-1', 'color-2', 'color-3', 'color-4']);
+                
+                shuffleArray(questionData.options).forEach((option, index) => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.className = `option-button w-full p-4 rounded-xl text-xl font-semibold ${colorClasses[index % colorClasses.length]}`;
+                    button.addEventListener('click', () => selectAnswer(button, option, questionData.answer));
+                    optionsContainer.appendChild(button);
+                });
+            }
+
+            function selectAnswer(button, selectedOption, correctAnswer) {
+                Array.from(optionsContainer.children).forEach(btn => {
+                    btn.disabled = true;
+                    if (btn.textContent === correctAnswer) {
+                        btn.classList.add('correct-answer');
+                    }
+                });
+
+                if (selectedOption === correctAnswer) {
+                    score += 10;
+                    updateScoreUI();
+                } else {
+                    lives--;
+                    button.classList.add('wrong-answer');
+                    updateLivesUI();
+                }
+
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    displayQuestion();
+                }, 1500);
+            }
+
+            function updateLivesUI() {
+                livesContainer.innerHTML = '';
+                for (let i = 0; i < 4; i++) {
+                    const heart = document.createElement('span');
+                    heart.className = 'heart-icon';
+                    heart.textContent = i < lives ? '❤️' : '🤍';
+                    heart.style.color = i < lives ? '#ef4444' : '#d1d5db';
+                    livesContainer.appendChild(heart);
+                }
+            }
+
+            function updateScoreUI() {
+                scoreDisplay.textContent = score;
+            }
+
+            function showResults() {
+                quizScreen.classList.add('hidden');
+                resultScreen.classList.remove('hidden');
+                
+                const correctCount = score / 10;
+                finalScoreDisplay.textContent = score;
+                correctAnswersDisplay.textContent = `${correctCount} / ${questionsShuffled.length}`;
+
+                starContainer.innerHTML = '';
+                let starCount = 0;
+                if (correctCount >= 10) starCount = 3;
+                else if (correctCount >= 7) starCount = 2;
+                else if (correctCount >= 4) starCount = 1;
+
+                for (let i = 0; i < 3; i++) {
+                    const star = document.createElement('span');
+                    star.className = 'star-icon';
+                    star.textContent = i < starCount ? '★' : '☆';
+                    if(i >= starCount) star.classList.add('star-empty');
+                    starContainer.appendChild(star);
+                }
+            }
+            
+            startButton.addEventListener('click', startGame);
+            restartButton.addEventListener('click', startGame);
+        });
+    </script>
+</body>
+</html>
+
